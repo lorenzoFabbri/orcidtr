@@ -149,6 +149,9 @@ test_that("orcid_peer_reviews fetches real data", {
 
   expect_s3_class(result, "data.table")
   expect_true("orcid" %in% names(result))
+  expect_gt(nrow(result), 0)
+  expect_false(all(is.na(result$put_code)))
+  expect_false(all(is.na(result$organization)))
 })
 
 # ==============================================================================
@@ -295,4 +298,42 @@ test_that("parse_peer_reviews handles empty response", {
 
   expect_s3_class(result, "data.table")
   expect_equal(nrow(result), 0)
+})
+
+test_that("parse_peer_reviews extracts peer review data correctly", {
+  json_data <- list(
+    group = list(
+      list(
+        `peer-review-group` = list(
+          list(
+            `peer-review-summary` = list(
+              list(
+                `put-code` = 1005,
+                `reviewer-role` = "reviewer",
+                `review-type` = "review",
+                `completion-date` = list(
+                  year = list(value = "2004"),
+                  month = list(value = "02"),
+                  day = list(value = "02")
+                ),
+                `convening-organization` = list(
+                  name = "The Psychoceramics Society"
+                )
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+
+  result <- parse_peer_reviews(json_data, "0000-0002-1825-0097")
+
+  expect_s3_class(result, "data.table")
+  expect_equal(nrow(result), 1)
+  expect_equal(result$put_code[1], "1005")
+  expect_equal(result$reviewer_role[1], "reviewer")
+  expect_equal(result$review_type[1], "review")
+  expect_equal(result$review_completion_date[1], "2004-02-02")
+  expect_equal(result$organization[1], "The Psychoceramics Society")
 })
