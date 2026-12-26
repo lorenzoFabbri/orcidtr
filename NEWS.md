@@ -7,6 +7,7 @@
 
 ## Bug fixes
 
+- `orcid_peer_reviews()` and `orcid_activities()` now read `peer-review-summary` entries nested under `peer-review-group`, rather than returning empty or `NA` rows when peer review records are present.
 - `orcid_search()` quotes values that contain spaces or slashes. Before, `affiliation_org = "Stanford University"` sent `affiliation-org-name:Stanford University`, which Solr reads as "Stanford" in the affiliation field or "University" anywhere: 8.5 million matches instead of about 33,000.
 - Parsers return a zero-row table with the documented columns when the response lacks the expected list. Before, a missing key produced one row of `NA` values.
 - A field missing from every row is now a character column of `NA`, not a logical one, so results bind cleanly across records.

@@ -160,6 +160,8 @@ parse_affiliation_group <- function(json_data, orcid_id, summary_key) {
 #' @param row_fn Function taking one summary and returning a named list.
 #' @param columns Named character vector of column types.
 #' @param first_only Logical. Keep only the first summary in each group.
+#' @param subgroup_key Character string or NULL. Optional key holding nested
+#'   subgroups inside each `group` (used by peer reviews).
 #'
 #' @return data.table.
 #' @keywords internal
@@ -169,11 +171,28 @@ parse_activity_group <- function(
   summary_key,
   row_fn,
   columns,
-  first_only = FALSE
+  first_only = FALSE,
+  subgroup_key = NULL
 ) {
   groups <- safe_extract(json_data, "group")
   if (is_absent(groups) || !is.list(groups)) {
     return(empty_table(columns))
+  }
+
+  if (!is.null(subgroup_key)) {
+    groups <- unlist(
+      lapply(groups, function(group) {
+        subgroups <- safe_extract(group, subgroup_key)
+        if (is_absent(subgroups) || !is.list(subgroups)) {
+          return(NULL)
+        }
+        subgroups
+      }),
+      recursive = FALSE
+    )
+    if (is_absent(groups) || !is.list(groups)) {
+      return(empty_table(columns))
+    }
   }
 
   rows <- lapply(groups, function(group) {
@@ -371,7 +390,8 @@ parse_peer_reviews <- function(json_data, orcid_id) {
         organization = extract_chr(summary, "convening-organization", "name")
       )
     },
-    peer_review_columns
+    peer_review_columns,
+    subgroup_key = "peer-review-group"
   )
 }
 

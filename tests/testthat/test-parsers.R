@@ -198,6 +198,87 @@ test_that("parse_peer_reviews handles empty reviews", {
   result <- orcidtr:::parse_peer_reviews(json_data, "0000-0002-1825-0097")
 
   expect_s3_class(result, "data.table")
+  expect_equal(nrow(result), 0)
+})
+
+test_that("parse_peer_reviews extracts summaries from peer-review-group", {
+  json_data <- list(
+    group = list(
+      list(
+        `peer-review-group` = list(
+          list(
+            `peer-review-summary` = list(
+              list(
+                `put-code` = 1005,
+                `reviewer-role` = "reviewer",
+                `review-type` = "review",
+                `completion-date` = list(
+                  year = list(value = "2004"),
+                  month = list(value = "02"),
+                  day = list(value = "02")
+                ),
+                `convening-organization` = list(
+                  name = "The Psychoceramics Society"
+                )
+              )
+            )
+          ),
+          list(
+            `peer-review-summary` = list(
+              list(
+                `put-code` = 1006,
+                `reviewer-role` = "editor",
+                `review-type` = "evaluation",
+                `completion-date` = list(year = list(value = "2020")),
+                `convening-organization` = NULL
+              )
+            )
+          )
+        )
+      ),
+      list(
+        `peer-review-group` = list(
+          list(
+            `peer-review-summary` = list(
+              list(
+                `put-code` = 2001,
+                `reviewer-role` = "reviewer",
+                `review-type` = "review",
+                `completion-date` = NULL,
+                `convening-organization` = list(name = "Springer Nature")
+              )
+            )
+          )
+        )
+      )
+    )
+  )
+
+  result <- orcidtr:::parse_peer_reviews(json_data, "0000-0002-1825-0097")
+
+  expect_s3_class(result, "data.table")
+  expect_equal(nrow(result), 3)
+  expect_equal(result$orcid, rep("0000-0002-1825-0097", 3))
+  expect_equal(result$put_code, c("1005", "1006", "2001"))
+  expect_equal(result$reviewer_role, c("reviewer", "editor", "reviewer"))
+  expect_equal(result$review_type, c("review", "evaluation", "review"))
+  expect_equal(
+    result$review_completion_date,
+    c("2004-02-02", "2020", NA_character_)
+  )
+  expect_equal(
+    result$organization,
+    c("The Psychoceramics Society", NA_character_, "Springer Nature")
+  )
+})
+
+test_that("parse_peer_reviews handles missing or empty peer-review-group", {
+  json_data <- list(group = list(list(`peer-review-group` = list())))
+  result <- orcidtr:::parse_peer_reviews(json_data, "0000-0002-1825-0097")
+
+  expect_s3_class(result, "data.table")
+  expect_equal(nrow(result), 0)
+  expect_true("organization" %in% names(result))
 })
 
 # ==============================================================================
